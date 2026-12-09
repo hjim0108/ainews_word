@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>말의 온도 측정 - 하모니아 공감 & 소통 에너지 찾기</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 45%, #fef9c3 100%);
+      min-height: 100vh;
+    }
+
+    /* 배경 장식 구름 및 행성 애니메이션 */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(2deg); }
+    }
+    @keyframes floatReverse {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(7px); }
+    }
+    @keyframes sparkle {
+      0%, 100% { transform: scale(0.8); opacity: 0.3; }
+      50% { transform: scale(1.2); opacity: 0.9; }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.97); }
+      50% { transform: scale(1.015); }
+      100% { transform: scale(1); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-float-slow { animation: floatSlow 5s ease-in-out infinite; }
+    .animate-float-rev { animation: floatReverse 6s ease-in-out infinite 1s; }
+    .animate-sparkle { animation: sparkle var(--d, 3s) ease-in-out infinite var(--delay, 0s); }
+    .animate-pop { animation: popIn 0.3s ease; }
+    .animate-shake { animation: shake 0.3s ease; }
+    .animate-fade-up { animation: fadeUp 0.35s ease forwards; }
+
+    /* 토성 고리 효과 (밝은 파스텔 민트/에메랄드 버전) */
+    .pastel-ring::after {
+      content: '';
+      position: absolute;
+      width: 76px;
+      height: 18px;
+      border: 3px solid rgba(52, 211, 153, 0.45);
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotateX(68deg);
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-2 sm:p-4 text-slate-800">
+
+  <!-- 메인 앱 컨테이너 (가로 폭 확장 및 세로 높이 최적화) -->
+  <main class="relative w-full max-w-4xl bg-white/90 backdrop-blur-md rounded-3xl shadow-xl shadow-sky-200/60 border border-white overflow-hidden">
+    
+    <!-- 밝은 낮 하늘 장식 요소들 (반짝이, 파스텔 행성) -->
+    <div id="sparklesLayer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+    
+    <!-- 우측 상단 파스텔 민트 고리 행성 -->
+    <div class="pastel-ring absolute top-4 right-5 w-12 h-12 rounded-full bg-gradient-to-br from-emerald-300 via-teal-400 to-cyan-500 shadow-md shadow-emerald-200 pointer-events-none animate-float-slow"></div>
+    <!-- 좌측 상단 햇살 노랑 행성 -->
+    <div class="absolute top-16 left-4 w-4 h-4 rounded-full bg-gradient-to-br from-amber-200 to-amber-400 shadow-sm pointer-events-none animate-float-rev"></div>
+    <!-- 우측 하단 연보라 행성 -->
+    <div class="absolute bottom-12 right-6 w-6 h-6 rounded-full bg-gradient-to-br from-violet-200 to-purple-400 shadow-sm pointer-events-none animate-float-slow"></div>
+    <!-- 추가된 배경 행성들 (파스텔 톤) -->
+    <div class="absolute top-32 right-3 w-5 h-5 rounded-full bg-gradient-to-br from-pink-200 to-rose-300 shadow-sm pointer-events-none animate-float-rev"></div>
+    <div class="absolute top-1/2 left-2.5 w-7 h-7 rounded-full bg-gradient-to-br from-sky-200 to-blue-300 opacity-80 shadow-sm pointer-events-none animate-float-slow"></div>
+    <div class="absolute bottom-28 left-8 w-3.5 h-3.5 rounded-full bg-gradient-to-br from-orange-200 to-amber-300 shadow-sm pointer-events-none animate-float-rev"></div>
+    <div class="absolute bottom-5 left-1/3 w-8 h-8 rounded-full bg-gradient-to-br from-indigo-200 to-purple-300 opacity-70 shadow-sm pointer-events-none animate-float-slow"></div>
+    <div class="absolute top-8 left-1/2 w-3 h-3 rounded-full bg-gradient-to-br from-teal-200 to-emerald-300 shadow-sm pointer-events-none animate-float-rev"></div>
+
+    <!-- 퀴즈 진행 화면 -->
+    <div id="quizWrap" class="relative z-10 p-4 sm:p-6">
+      
+      <!-- 헤더 & 진행 상태 상단 통합 배치 -->
+      <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+              ☀️ 하모니아 탐정단
+            </span>
+            <span class="text-xs text-slate-400 font-medium hidden sm:inline">상처 주는 말을 따뜻하게 바꾸어 공감 & 소통 에너지를 채워요!</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-black text-slate-800 tracking-tight flex items-center gap-2">
+            <span>💬 말의 온도 측정</span>
+          </h1>
+        </div>
+
+        <!-- 우측 진행률 & 단계 닷 (오른쪽 맞춤) -->
+        <div class="flex flex-col items-end gap-2 min-w-[240px] ml-auto">
+          <div id="dotsRow" class="flex items-center justify-end gap-1.5"></div>
+          <div class="w-full max-w-[240px]">
+            <div class="h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+              <div id="progFill" class="h-full bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-400 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+            </div>
+            <div class="flex justify-between items-center mt-1 text-[11px] font-bold text-slate-400">
+              <span id="progL" class="text-teal-600">0 / 5 완료</span>
+              <span class="text-amber-500">☀️ 공감 & 소통 에너지</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 질문 카드 -->
+      <section class="bg-gradient-to-br from-amber-50/70 via-sky-50/70 to-emerald-50/60 border border-amber-100/80 rounded-2xl p-4 mb-3.5 shadow-sm">
+        <h2 id="qtext" class="text-base sm:text-lg font-bold text-slate-800 leading-snug"></h2>
+        
+        <!-- 말풍선/뉴스 인용 칩 -->
+        <div id="nchip" style="display: none;" class="mt-2.5 bg-white border border-amber-200 border-l-4 border-l-amber-400 rounded-r-xl rounded-l-sm px-3.5 py-2.5 text-sm sm:text-base text-slate-700 font-medium leading-snug shadow-sm"></div>
+      </section>
+
+      <!-- 선택지 버튼 리스트 (2열 그리드로 배치해 스크롤 방지) -->
+      <section id="opts" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></section>
+
+      <!-- 피드백 박스 -->
+      <div id="fb" class="hidden mt-3.5 rounded-2xl p-3.5 border transition-all animate-fade-up">
+        <div class="flex items-center gap-3">
+          <div id="fbIcon" class="text-2xl flex-shrink-0"></div>
+          <div class="flex-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 mb-0.5">
+                <span id="fbBadge" class="text-xs font-extrabold uppercase tracking-wider"></span>
+                <h3 id="fbTitle" class="text-sm sm:text-base font-bold text-slate-800"></h3>
+              </div>
+              <p id="fbDesc" class="text-xs sm:text-sm text-slate-600 leading-snug"></p>
+            </div>
+            <div id="retryHint" style="display: none;" class="flex-shrink-0 text-xs font-bold text-rose-600 bg-rose-100/80 px-3 py-1.5 rounded-lg self-start sm:self-center">
+              ↩ 다른 보기를 골라볼까요?
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 최종 결과 화면 (가로형 레이아웃) -->
+    <div id="result" class="hidden relative z-10 p-6 sm:p-8 animate-fade-up">
+      <div class="flex flex-col md:flex-row items-center justify-center gap-6 md:gap-10 max-w-2xl mx-auto">
+        
+        <!-- 좌측 행성 아이콘 및 점수 카드 -->
+        <div class="flex flex-col items-center">
+          <div id="rPlanet" class="w-24 h-24 mb-4 rounded-full bg-gradient-to-br from-amber-200 via-yellow-300 to-emerald-300 shadow-lg shadow-amber-200/70 flex items-center justify-center text-5xl animate-float-slow border-4 border-white"></div>
+          <div class="bg-amber-50/90 border border-amber-100 rounded-2xl px-7 py-4 text-center min-w-[200px]">
+            <div class="text-xs font-bold text-slate-400 mb-0.5">획득한 공감 & 소통 에너지</div>
+            <div class="flex items-baseline justify-center gap-1">
+              <span id="rScore" class="text-4xl sm:text-5xl font-black text-amber-500"></span>
+              <span class="text-base font-bold text-slate-400">/ 100</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측 결과 메시지 및 다시하기 버튼 -->
+        <div class="text-center md:text-left flex-1">
+          <div class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold mb-2">
+            미션 클리어!
+          </div>
+          <h2 id="rTitle" class="text-2xl sm:text-3xl font-black text-slate-800 mb-2"></h2>
+          <p id="rSub" class="text-sm sm:text-base text-slate-600 mb-6 leading-relaxed"></p>
+          <button onclick="restart()" class="w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-amber-400 to-teal-500 hover:from-amber-500 hover:to-teal-600 text-white font-bold rounded-2xl shadow-md shadow-amber-200 transition-all active:scale-95 cursor-pointer">
+            ↺ 다시 도전하기!
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // 퀴즈 데이터 (말의 온도 측정)
+    const Qs = [
+      {
+        tag: '미션 3 · 따뜻한 말 찾기',
+        q: '다음 중 가장 따뜻한 ☀️ 말은 무엇인가요?',
+        news: null,
+        opts: [
+          '넌 맨날 틀려.',
+          '그건 네 잘못이야.',
+          '왜 혼자 못해?',
+          '조금씩 좋아지고 있어! 잘하고 있어.'
+        ],
+        ans: 3,
+        ok: '맞아요! 노력과 성장을 인정하는 말이 가장 따뜻해요. 이런 말 한마디가 친구에게 큰 힘이 돼요! ⭐',
+        bad: '비난하거나 탓하는 말은 차가운 온도예요. 듣는 친구가 힘을 얻는 말을 찾아봐요!'
+      },
+      {
+        tag: '미션 3 · 따뜻한 말 찾기',
+        q: '발표를 망친 친구에게 할 가장 포용적인 말은?',
+        news: null,
+        opts: [
+          '괜찮아! 발표는 어려워. 다음엔 같이 준비해줄게.',
+          '왜 그렇게 떨어? 연습 안 했어?',
+          '나라면 그러지 않았을 텐데.',
+          '선생님한테 다음엔 잘하겠다고 말해.'
+        ],
+        ans: 0,
+        ok: '훌륭해요! 실수를 탓하지 않고 다음에 함께하자는 게 진짜 포용이에요! ⭐',
+        bad: '친구가 이미 속상해요. 비교하거나 다그치지 말고 곁에 있어주는 말을 골라봐요!'
+      },
+      {
+        tag: '미션 3 · 따뜻한 말 찾기',
+        q: '급식실에서 음식을 흘린 친구에게 가장 따뜻한 말은?',
+        news: null,
+        opts: [
+          '야, 조심 좀 해! 왜 이렇게 엉망이야?',
+          '빨리 치워, 다른 사람 불편하잖아.',
+          '넌 항상 이런 식이잖아.',
+          '괜찮아? 같이 치우자!'
+        ],
+        ans: 3,
+        ok: '완벽해요! 실수한 친구 곁에서 함께 도와주는 게 포용이에요! ⭐',
+        bad: '실수는 누구나 해요. 비난 대신 함께 해결하자고 말하는 게 포용이에요!'
+      },
+      {
+        tag: '미션 4 · 포용 표현으로 바꾸기',
+        q: '상처 주는 말을 포용 표현으로 바꿔요. 어떤 게 가장 좋을까요?',
+        news: '“너는 왜 이렇게 느려?”',
+        opts: [
+          '넌 원래 그런 편이야.',
+          '빨리 해! 기다리잖아.',
+          '천천히 해도 괜찮아! 같이 해보자.',
+          '다음엔 더 빨리 해봐.'
+        ],
+        ans: 2,
+        ok: '맞아요! 재촉하거나 비교하는 말 대신 괜찮아 + 같이가 포용의 핵심이에요! ⭐',
+        bad: '다그치거나 비교하는 말 대신, 같이 하자고 손 내미는 표현을 찾아봐요!'
+      },
+      {
+        tag: '미션 4 · 핵심 메시지 완성',
+        q: '핵심 메시지로 가장 좋은 문장은 무엇인가요?',
+        news: null,
+        opts: [
+          '말이 서툴러도 우리는 함께 배우는 친구입니다.',
+          '공부를 잘하는 사람이 발표도 잘합니다.',
+          '실수하면 반드시 사과해야 합니다.',
+          '빠른 사람이 느린 사람을 도와주어야 합니다.'
+        ],
+        ans: 0,
+        ok: '정확해요! 짧고 쉽게 마음이 느껴지고, 함께하는 행동이 담긴 게 좋은 핵심 메시지예요! ⭐',
+        bad: '핵심 메시지는 모두를 포용하는 따뜻한 한 문장이에요. 누군가를 배제하지 않는 표현을 찾아봐요!'
+      }
+    ];
+
+    let cur = 0;
+    let score = 0;
+    let answered = false;
+
+    // 배경에 반짝이는 빛 입자 생성
+    function makeSparkles() {
+      const layer = document.getElementById('sparklesLayer');
+      const colors = ['#38bdf8', '#fbbf24', '#34d399', '#a78bfa'];
+      for (let i = 0; i < 24; i++) {
+        const s = document.createElement('div');
+        const sz = Math.random() * 5 + 3;
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        s.className = 'absolute rounded-full animate-sparkle';
+        s.style.cssText = `
+          width: ${sz}px;
+          height: ${sz}px;
+          background-color: ${color};
+          left: ${Math.random() * 100}%;
+          top: ${Math.random() * 100}%;
+          --d: ${(Math.random() * 3 + 2).toFixed(1)}s;
+          --delay: ${(Math.random() * 3).toFixed(1)}s;
+        `;
+        layer.appendChild(s);
+      }
+    }
+
+    // 상단 진행 단계 닷 렌더링
+    function makeDots() {
+      const wrap = document.getElementById('dotsRow');
+      wrap.innerHTML = '';
+      for (let i = 0; i < Qs.length; i++) {
+        const d = document.createElement('div');
+        d.id = 'dot' + i;
+        if (i < cur) {
+          d.className = 'w-7 h-7 rounded-full bg-amber-400 text-white font-bold text-xs flex items-center justify-center shadow-sm shadow-amber-200 transition-all';
+          d.textContent = '✓';
+        } else if (i === cur) {
+          d.className = 'w-7 h-7 rounded-full bg-teal-50 border-2 border-teal-400 text-teal-700 font-extrabold text-xs flex items-center justify-center scale-105 transition-all';
+          d.textContent = i + 1;
+        } else {
+          d.className = 'w-7 h-7 rounded-full bg-slate-100 border border-slate-200 text-slate-400 font-bold text-xs flex items-center justify-center transition-all';
+          d.textContent = i + 1;
+        }
+        wrap.appendChild(d);
+      }
+    }
+
+    // 현재 문제 불러오기
+    function load() {
+      const q = Qs[cur];
+      answered = false;
+
+      document.getElementById('qtext').textContent = q.q;
+
+      const chip = document.getElementById('nchip');
+      if (q.news) {
+        chip.innerHTML = `<span class="inline-block mr-1.5">💬</span>${q.news}`;
+        chip.style.display = 'block';
+      } else {
+        chip.style.display = 'none';
+      }
+
+      renderOpts();
+
+      const fb = document.getElementById('fb');
+      fb.classList.add('hidden');
+      document.getElementById('retryHint').style.display = 'none';
+
+      document.getElementById('progFill').style.width = `${(cur / Qs.length) * 100}%`;
+      document.getElementById('progL').textContent = `${cur} / ${Qs.length} 완료`;
+      makeDots();
+    }
+
+    // 선택지 버튼 생성
+    function renderOpts() {
+      const q = Qs[cur];
+      const wrap = document.getElementById('opts');
+      wrap.innerHTML = '';
+      const labels = ['A', 'B', 'C', 'D'];
+
+      q.opts.forEach((optText, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'opt-btn group w-full text-left bg-white hover:bg-amber-50/70 border-2 border-slate-200/80 hover:border-amber-300 rounded-xl p-3 flex items-center gap-3 transition-all duration-200 shadow-sm cursor-pointer';
+        btn.innerHTML = `
+          <span class="olabel w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-amber-100 text-slate-500 group-hover:text-amber-700 font-extrabold text-xs flex items-center justify-center flex-shrink-0 transition-colors">
+            ${labels[i]}
+          </span>
+          <span class="otext text-sm font-medium text-slate-700 leading-snug">
+            ${optText}
+          </span>
+        `;
+        btn.onclick = () => pick(i);
+        wrap.appendChild(btn);
+      });
+    }
+
+    // 선택지 클릭 처리
+    function pick(idx) {
+      if (answered) return;
+      const q = Qs[cur];
+      const btns = document.querySelectorAll('.opt-btn');
+      const fb = document.getElementById('fb');
+
+      if (idx === q.ans) {
+        answered = true;
+        score++;
+
+        btns.forEach((b, i) => {
+          b.disabled = true;
+          b.classList.remove('hover:bg-amber-50/70', 'hover:border-amber-300', 'cursor-pointer');
+          if (i === q.ans) {
+            b.className = 'opt-btn w-full text-left bg-emerald-50 border-2 border-emerald-400 rounded-xl p-3 flex items-center gap-3 shadow-sm animate-pop';
+            const lbl = b.querySelector('.olabel');
+            lbl.className = 'olabel w-7 h-7 rounded-lg bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center flex-shrink-0';
+            lbl.textContent = '✓';
+          } else {
+            b.classList.add('opacity-40');
+          }
+        });
+
+        const dot = document.getElementById('dot' + cur);
+        if (dot) {
+          dot.className = 'w-7 h-7 rounded-full bg-amber-400 text-white font-bold text-xs flex items-center justify-center shadow-sm shadow-amber-200';
+          dot.textContent = '✓';
+        }
+
+        fb.className = 'mt-3.5 rounded-2xl p-3.5 border border-emerald-200 bg-emerald-50/95 animate-fade-up';
+        document.getElementById('fbIcon').textContent = '☀️';
+        document.getElementById('fbBadge').textContent = '따뜻한 에너지 획득!';
+        document.getElementById('fbBadge').className = 'text-xs font-extrabold text-emerald-600';
+        document.getElementById('fbTitle').textContent = '정답이에요!';
+        document.getElementById('fbDesc').textContent = q.ok;
+        document.getElementById('retryHint').style.display = 'none';
+
+        setTimeout(() => {
+          cur++;
+          if (cur >= Qs.length) showResult();
+          else load();
+        }, 3500);
+
+      } else {
+        const wrongBtn = btns[idx];
+        wrongBtn.disabled = true;
+        wrongBtn.className = 'opt-btn w-full text-left bg-rose-50 border-2 border-rose-300 rounded-xl p-3 flex items-center gap-3 animate-shake';
+        const lbl = wrongBtn.querySelector('.olabel');
+        lbl.className = 'olabel w-7 h-7 rounded-lg bg-rose-400 text-white font-extrabold text-xs flex items-center justify-center flex-shrink-0';
+
+        setTimeout(() => {
+          wrongBtn.disabled = false;
+          wrongBtn.className = 'opt-btn group w-full text-left bg-white hover:bg-amber-50/70 border-2 border-slate-200/80 hover:border-amber-300 rounded-xl p-3 flex items-center gap-3 transition-all duration-200 cursor-pointer opacity-60';
+          lbl.className = 'olabel w-7 h-7 rounded-lg bg-slate-100 text-slate-400 font-extrabold text-xs flex items-center justify-center flex-shrink-0';
+        }, 850);
+
+        fb.className = 'mt-3.5 rounded-2xl p-3.5 border border-rose-200 bg-rose-50/95 animate-fade-up';
+        document.getElementById('fbIcon').textContent = '❄️';
+        document.getElementById('fbBadge').textContent = '차가운 표현이에요!';
+        document.getElementById('fbBadge').className = 'text-xs font-extrabold text-rose-500';
+        document.getElementById('fbTitle').textContent = '아쉬워요!';
+        document.getElementById('fbDesc').textContent = q.bad;
+        document.getElementById('retryHint').style.display = 'inline-block';
+      }
+    }
+
+    // 최종 결과 화면 표시
+    function showResult() {
+      document.getElementById('quizWrap').classList.add('hidden');
+      const res = document.getElementById('result');
+      res.classList.remove('hidden');
+
+      let emoji, title, sub;
+      if (score === 5) {
+        emoji = '🌟';
+        title = '최고의 포용 탐정!';
+        sub = '5문제 모두 맞혔어요! 하모니아 행성의 공감 & 소통 에너지가 복원되었어요.!';
+      } else if (score >= 4) {
+        emoji = '☀️';
+        title = '따뜻한 탐정!';
+        sub = '거의 다 맞혔어요! 따뜻한 말의 온도가 밝게 빛나고 있어요!';
+      } else if (score >= 3) {
+        emoji = '🌤';
+        title = '조금 더 따뜻하게!';
+        sub = '절반 이상 맞혔어요! 한 번 더 도전하면 완벽할 거예요!';
+      } else {
+        emoji = '❄️';
+        title = '말의 온도를 높여봐요!';
+        sub = '어려웠죠? 다시 도전해서 따뜻한 말의 에너지를 모아봐요!';
+      }
+
+      document.getElementById('rPlanet').textContent = emoji;
+      document.getElementById('rTitle').textContent = title;
+      document.getElementById('rSub').textContent = sub;
+      document.getElementById('rScore').textContent = score * 10;
+      document.getElementById('progFill').style.width = '100%';
+    }
+
+    // 퀴즈 재시작
+    function restart() {
+      cur = 0;
+      score = 0;
+      answered = false;
+      document.getElementById('result').classList.add('hidden');
+      document.getElementById('quizWrap').classList.remove('hidden');
+      load();
+    }
+
+    // 초기 실행
+    window.onload = function () {
+      makeSparkles();
+      load();
+    };
+  </script>
+</body>
+</html>
